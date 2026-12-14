@@ -1,0 +1,22 @@
+# Render Blueprint for the Socket.io server (free web service).
+# Render dashboard -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: mentorship-server
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CLIENT_ORIGIN
+        sync: false # your Vercel URL, e.g. https://mentorship-platform.vercel.app
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SESSION_IDLE_TIMEOUT_MIN
+        value: "10"
