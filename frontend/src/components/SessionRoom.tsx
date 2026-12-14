@@ -16,6 +16,7 @@ import { VideoPanel } from "./VideoPanel";
 import { StatusPill } from "./StatusPill";
 import { CopyLink } from "./CopyLink";
 import { RoleBadge } from "./RoleBadge";
+import { formatDuration } from "./SessionSummary";
 
 export function SessionRoom({ initialSession }: { initialSession: Session }) {
   const { user, getToken } = useAuth();
@@ -68,7 +69,10 @@ export function SessionRoom({ initialSession }: { initialSession: Session }) {
   if (live.ended) {
     return (
       <CenterCard title="Session ended" text={live.ended}>
-        <Link href="/dashboard" className="btn-primary">Back to dashboard</Link>
+        <div className="flex justify-center gap-2">
+          <button className="btn-primary" onClick={() => window.location.reload()}>View summary</button>
+          <Link href="/dashboard" className="btn-ghost">Dashboard</Link>
+        </div>
       </CenterCard>
     );
   }
@@ -99,6 +103,7 @@ export function SessionRoom({ initialSession }: { initialSession: Session }) {
           <div className="flex items-center gap-2">
             <h1 className="truncate font-medium text-white" data-testid="session-title">{session.title}</h1>
             <span data-testid="session-status"><StatusPill status={session.status} /></span>
+            {session.status === "live" && session.startedAt && <Elapsed since={session.startedAt} />}
           </div>
           <p className="truncate text-xs text-slate-400">
             {session.mentor?.name} (mentor) · {session.student ? `${session.student.name} (student)` : "no student yet"} · you are{" "}
@@ -177,6 +182,15 @@ export function SessionRoom({ initialSession }: { initialSession: Session }) {
       </main>
     </div>
   );
+}
+
+function Elapsed({ since }: { since: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="font-mono text-xs tabular-nums text-slate-400">{formatDuration(now - Date.parse(since))}</span>;
 }
 
 function CenterCard({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {

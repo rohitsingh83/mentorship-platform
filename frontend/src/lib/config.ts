@@ -34,3 +34,6 @@ export const LANGUAGES = [
 ] as const;
 
 export const languageLabel = (id: string) => LANGUAGES.find((l) => l.id === id)?.label ?? id;
+
+// Cloudflare Turnstile site key (public). Empty = the check is skipped.
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";

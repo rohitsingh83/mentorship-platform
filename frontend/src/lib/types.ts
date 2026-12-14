@@ -25,6 +25,7 @@ export interface Session {
   mentor: Person | null;
   student: Person | null;
   myRole: Role | null;
+  code?: string;
 }
 
 export interface ChatMessage {

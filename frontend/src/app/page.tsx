@@ -9,6 +9,12 @@ const features = [
   { icon: ShieldCheck, title: "Private sessions", text: "Each session has one mentor and one student. Nobody else can join." },
 ];
 
+const steps = [
+  { title: "Mentor creates a session", text: "Pick a title and a starting language, then copy the invite link." },
+  { title: "Student joins with the link", text: "They sign up as a student and take the single seat in your session." },
+  { title: "Start and work together", text: "Video, chat and the shared editor unlock. End it when you're done to save a summary." },
+];
+
 export default function Home() {
   return (
     <>
@@ -34,7 +40,7 @@ export default function Home() {
             </Link>
           </div>
         </section>
-        <section className="grid gap-4 pb-20 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid gap-4 pb-12 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, text }) => (
             <div key={title} className="card p-5">
               <Icon className="mb-3 h-5 w-5 text-indigo-300" />
@@ -43,7 +49,24 @@ export default function Home() {
             </div>
           ))}
         </section>
+        <section className="pb-24">
+          <h2 className="mb-6 text-center text-2xl font-semibold text-white">How it works</h2>
+          <ol className="grid gap-4 sm:grid-cols-3">
+            {steps.map((step, i) => (
+              <li key={step.title} className="card p-5">
+                <span className="mb-3 grid h-8 w-8 place-items-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-200">
+                  {i + 1}
+                </span>
+                <h3 className="font-medium text-white">{step.title}</h3>
+                <p className="mt-1 text-sm text-slate-400">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
+      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        PairUp · Next.js, Socket.io, WebRTC and Supabase
+      </footer>
     </>
   );
 }

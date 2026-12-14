@@ -13,8 +13,8 @@ interface AuthState {
   loading: boolean;
   mode: typeof AUTH_MODE;
   getToken: () => Promise<string | null>;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (input: { name: string; email: string; password: string; role: Role }) => Promise<{ needsConfirmation: boolean }>;
+  login: (email: string, password: string, captchaToken?: string | null) => Promise<void>;
+  signup: (input: { name: string; email: string; password: string; role: Role; captchaToken?: string | null }) => Promise<{ needsConfirmation: boolean }>;
   logout: () => Promise<void>;
 }
 
@@ -82,24 +82,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [getToken, loadMe]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, captchaToken?: string | null) => {
     if (AUTH_MODE === "demo") {
-      const r = await api<{ token: string; user: User }>("/api/auth/login", { method: "POST", body: { email, password } });
+      const r = await api<{ token: string; user: User }>("/api/auth/login", {
+        method: "POST",
+        body: { email, password, captchaToken },
+      });
       setDemoToken(r.token);
       loadedFor.current = r.token;
       setUser(r.user);
       return;
     }
-    const { data, error } = await getSupabase().auth.signInWithPassword({ email, password });
+    const { data, error } = await getSupabase().auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
     if (error) throw new Error(error.message);
     await loadMe(data.session.access_token);
   }, [loadMe]);
 
-  const signup = useCallback<AuthState["signup"]>(async ({ name, email, password, role }) => {
+  const signup = useCallback<AuthState["signup"]>(async ({ name, email, password, role, captchaToken }) => {
     if (AUTH_MODE === "demo") {
       const r = await api<{ token: string; user: User }>("/api/auth/signup", {
         method: "POST",
-        body: { name, email, password, role },
+        body: { name, email, password, role, captchaToken },
       });
       setDemoToken(r.token);
       loadedFor.current = r.token;
@@ -109,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data, error } = await getSupabase().auth.signUp({
       email,
       password,
-      options: { data: { name, role } },
+      options: { data: { name, role }, ...(captchaToken ? { captchaToken } : {}) },
     });
     if (error) throw new Error(error.message);
     if (!data.session) return { needsConfirmation: true }; // email confirmation is on

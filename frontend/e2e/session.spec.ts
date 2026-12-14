@@ -101,6 +101,12 @@ test("mentor and student run a full session: editor, chat, video, refresh, end",
   await expect(mentor.getByRole("heading", { name: "Session ended" })).toBeVisible();
   await expect(student.getByRole("heading", { name: "Session ended" })).toBeVisible();
 
+  // Summary shows the final code and the chat transcript
+  await student.getByRole("button", { name: "View summary" }).click();
+  await expect(student.getByTestId("final-code")).toContainText("# student was here");
+  await expect(student.getByText("Chat transcript")).toBeVisible();
+  await expect(student.getByText("Hi Maya!")).toBeVisible();
+
   // Dashboard shows it as ended
   await student.goto("/dashboard");
   await expect(student.getByTestId("session-list")).toContainText("Ended");

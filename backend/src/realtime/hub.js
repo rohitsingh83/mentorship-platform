@@ -272,5 +272,7 @@ export function createHub({ store, auth }) {
     return io;
   }
 
-  return { attach, start, end, onStudentJoined, rooms };
+  const currentCode = (id) => rooms.get(id)?.code;
+
+  return { attach, start, end, onStudentJoined, rooms, currentCode };
 }

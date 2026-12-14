@@ -77,6 +77,10 @@ test('session lifecycle and authorization checks', async () => {
   r = await api(ctx.base, `/api/sessions/${s.id}/messages`, { token: student.token });
   assert.ok(r.body.messages.some((m) => m.kind === 'system' && m.body.includes('started')));
 
+  // participants see the code, outsiders don't
+  assert.equal(typeof (await api(ctx.base, `/api/sessions/${s.id}`, { token: student.token })).body.session.code, 'string');
+  assert.equal((await api(ctx.base, `/api/sessions/${s.id}`, { token: student2.token })).body.session.code, undefined);
+
   r = await api(ctx.base, `/api/sessions/${s.id}/end`, { method: 'POST', token: mentor.token });
   assert.equal(r.body.session.status, 'ended');
   assert.equal((await api(ctx.base, `/api/sessions/${s.id}/start`, { method: 'POST', token: mentor.token })).status, 410);

@@ -7,6 +7,8 @@ import { GraduationCap, Presentation } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { Brand } from "./Brand";
+import { Turnstile } from "./Turnstile";
+import { TURNSTILE_SITE_KEY } from "@/lib/config";
 
 function nextPath() {
   const next = new URLSearchParams(window.location.search).get("next");
@@ -23,6 +25,8 @@ export function AuthForm({ kind }: { kind: "login" | "signup" }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   useEffect(() => {
     if (!loading && user) router.replace(nextPath());
@@ -35,9 +39,9 @@ export function AuthForm({ kind }: { kind: "login" | "signup" }) {
     setBusy(true);
     try {
       if (kind === "login") {
-        await login(email.trim(), password);
+        await login(email.trim(), password, captcha);
       } else {
-        const { needsConfirmation } = await signup({ name: name.trim(), email: email.trim(), password, role });
+        const { needsConfirmation } = await signup({ name: name.trim(), email: email.trim(), password, role, captchaToken: captcha });
         if (needsConfirmation) {
           setNotice("Check your inbox to confirm your email, then log in.");
           return;
@@ -48,6 +52,7 @@ export function AuthForm({ kind }: { kind: "login" | "signup" }) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
+      setCaptchaReset((n) => n + 1);
     }
   }
 
@@ -114,10 +119,12 @@ export function AuthForm({ kind }: { kind: "login" | "signup" }) {
             />
           </div>
 
+          <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
+
           {error && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
           {notice && <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">{notice}</p>}
 
-          <button className="btn-primary w-full" disabled={busy}>
+          <button className="btn-primary w-full" disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}>
             {busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}
           </button>
           <p className="text-center text-sm text-slate-400">

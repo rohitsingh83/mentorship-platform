@@ -55,7 +55,10 @@ export function sessionsRouter({ store, auth, hub }) {
   // Details. Anyone logged in can peek (to see the "join" screen); full state comes over the socket.
   r.get('/:id', async (req, res) => {
     const s = await load(req.params.id);
-    res.json({ session: await presentSession(store, s, req.user) });
+    const session = await presentSession(store, s, req.user);
+    // Participants also get the saved code (used for the summary after a session ends).
+    if (session.myRole) session.code = hub.currentCode(s.id) ?? s.code;
+    res.json({ session });
   });
 
   // Student joins via link: takes the single student seat.

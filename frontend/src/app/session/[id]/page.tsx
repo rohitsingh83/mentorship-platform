@@ -10,6 +10,7 @@ import type { Session } from "@/lib/types";
 import { Spinner } from "@/components/Spinner";
 import { Navbar } from "@/components/Navbar";
 import { SessionRoom } from "@/components/SessionRoom";
+import { SessionSummary } from "@/components/SessionSummary";
 import { languageLabel } from "@/lib/config";
 
 export default function SessionPage() {
@@ -54,6 +55,7 @@ export default function SessionPage() {
   if (loading || !user || (!session && !error)) return <Spinner label="Opening session…" />;
 
   if (session?.myRole && session.status !== "ended") return <SessionRoom initialSession={session} />;
+  if (session?.myRole && session.status === "ended") return <SessionSummary session={session} />;
 
   // Not a participant yet, the session ended, or something went wrong.
   return (
