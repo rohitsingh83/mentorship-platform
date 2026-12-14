@@ -8,6 +8,7 @@ import { sessionsRouter } from './routes/sessions.js';
 export function createApp({ store, auth, hub }) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // behind Render's proxy: req.ip is the visitor's address
   app.use(helmet());
   app.use(cors({ origin: config.clientOrigins, credentials: true }));
   app.use(express.json({ limit: '100kb' }));

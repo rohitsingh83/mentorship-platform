@@ -18,5 +18,7 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false # Cloudflare Turnstile secret key
       - key: SESSION_IDLE_TIMEOUT_MIN
         value: "10"

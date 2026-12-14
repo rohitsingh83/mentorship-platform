@@ -10,11 +10,12 @@ A web app where a **mentor** and a **student** meet in a private session with a 
 
 | Area | What it does |
 | --- | --- |
-| **Auth & roles** | Sign up / log in with Supabase Auth. Pick **mentor** or **student** at signup; the role is stored in `profiles` and can't be changed afterwards. `/dashboard` and `/session/*` are protected by Next.js route protection (`src/proxy.ts`). The socket server checks the user's JWT on every connection. |
+| **Auth & roles** | Sign up / log in with Supabase Auth, protected by a **Cloudflare Turnstile** bot check (the server verifies the token before creating the account or accepting the login). Pick **mentor** or **student** at signup; the role is stored in `profiles` and can't be changed afterwards. `/dashboard` and `/session/*` are protected by Next.js route protection (`src/proxy.ts`). The socket server checks the user's JWT on every connection. |
 | **Sessions** | A mentor creates a session and shares the invite link. The first student who opens it takes the single student seat (strictly 1-on-1). The mentor starts and ends the session. The dashboard shows each session's status (not started / live / ended). |
 | **Shared code editor** | Monaco editor (the VS Code editor) with 12 languages. Edits sync in real time over Socket.io, **throttled** to about 12 updates a second, with **last-write-wins** on the whole document (no CRDT, as the brief asks). Remote edits are applied as a minimal diff so your cursor doesn't jump. **Cursor sync**: you see the other person's cursor and selection. The code is saved to the database. |
 | **Chat** | Chat per session with timestamps and **system messages** (joined, started, left, ended). Messages are stored in the database and reload after a refresh. |
 | **Video call** | 1-on-1 WebRTC call with **mic and camera toggles**. SDP offers/answers and ICE candidates are exchanged through Socket.io (signaling); the audio and video then go directly between the two browsers. Out of scope on purpose: recording, group calls, screen sharing. |
+| **Session summary** | After a session ends, both people can open it from the dashboard to see the final code (with a copy button), the chat transcript and how long it lasted. A live timer shows in the room while it runs. |
 | **Edge cases** | **Refresh / network drop**: the socket reconnects, rejoins the room, gets the latest code and chat, and the call restarts on its own. A short drop is not announced as "left". **Leave mid-session**: the other person is told. **Same account in two tabs**: the newest tab wins. **Timeout**: a live session ends automatically when nobody has been in the room for 10 minutes. **No camera**: you join with audio only or receive-only. |
 
 ## Architecture
@@ -49,10 +50,12 @@ The **mentor always makes the offer** and the **student always answers**. Each a
 
 ## API
 
-All endpoints need `Authorization: Bearer <access token>`.
+Endpoints other than signup and login need `Authorization: Bearer <access token>`.
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
+| POST | `/api/auth/signup` | public | `{ name, email, password, role, captchaToken }`, Turnstile-checked |
+| POST | `/api/auth/login` | public | `{ email, password, captchaToken }`, Turnstile-checked |
 | GET | `/api/auth/me` | any | The current user and role |
 | GET | `/api/sessions` | any | My sessions |
 | POST | `/api/sessions` | mentor | Create `{ title, language }` |
@@ -91,9 +94,10 @@ The end-to-end test signs up a mentor and a student, creates and joins a session
 
 ## Deploy
 
-1. **Supabase**: create a project, run `supabase/schema.sql` in the SQL editor. For a smooth demo, turn off *Authentication → Sign In / Providers → Email → Confirm email*.
-2. **Render** (backend): *New → Blueprint* → this repo (uses `render.yaml`). Set `CLIENT_ORIGIN` (your Vercel URL), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
-3. **Vercel** (frontend): import the repo with root directory `frontend`. Set `NEXT_PUBLIC_API_URL` (the Render URL), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+1. **Supabase**: create a project and run `supabase/schema.sql` in the SQL editor. Accounts are created by the server (already confirmed), so no email setup is needed. Optional hardening: turn off *Allow new users to sign up* so accounts can only be created through the app's Turnstile-checked signup.
+2. **Cloudflare Turnstile**: *Turnstile → Add widget*, add your Vercel domain (and `localhost`), mode *Managed*. You get a site key and a secret key.
+3. **Render** (backend): *New → Blueprint* → this repo (uses `render.yaml`). Set `CLIENT_ORIGIN` (your Vercel URL), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (the Supabase secret key), `TURNSTILE_SECRET_KEY`.
+4. **Vercel** (frontend): import the repo with root directory `frontend`. Set `NEXT_PUBLIC_API_URL` (the Render URL), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 Render's free plan sleeps after 15 minutes without traffic, so the first request after a break takes about a minute. Open the app a minute before a demo.
 

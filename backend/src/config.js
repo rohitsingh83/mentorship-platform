@@ -11,7 +11,7 @@ export const config = {
   supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   // Demo mode (no Supabase): the server issues its own JWTs and keeps data in memory.
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
-  // Cloudflare Turnstile secret. Used in demo mode only; with Supabase, Supabase Auth checks the token.
+  // Cloudflare Turnstile secret: sign up / log in require a valid Turnstile token when set.
   turnstileSecret: process.env.TURNSTILE_SECRET_KEY || '',
   // End a live session when nobody has been in the room for this many minutes.
   idleTimeoutMs: (Number(process.env.SESSION_IDLE_TIMEOUT_MIN) || 10) * 60_000,

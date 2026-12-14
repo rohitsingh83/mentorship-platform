@@ -18,6 +18,8 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
+type SessionTokens = { access_token: string; refresh_token: string };
+
 const AuthContext = createContext<AuthState | null>(null);
 
 // Demo mode keeps its token in localStorage plus a cookie (so proxy.ts can see you're logged in).
@@ -82,6 +84,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [getToken, loadMe]);
 
+  // Store the Supabase session in the browser client (cookies), which also keeps it refreshed.
+  const adoptSupabaseSession = useCallback(async (tokens: SessionTokens, me: User) => {
+    loadedFor.current = tokens.access_token;
+    setUser(me);
+    const { error } = await getSupabase().auth.setSession(tokens);
+    if (error) throw new Error(error.message);
+  }, []);
+
   const login = useCallback(async (email: string, password: string, captchaToken?: string | null) => {
     if (AUTH_MODE === "demo") {
       const r = await api<{ token: string; user: User }>("/api/auth/login", {
@@ -93,14 +103,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(r.user);
       return;
     }
-    const { data, error } = await getSupabase().auth.signInWithPassword({
-      email,
-      password,
-      options: captchaToken ? { captchaToken } : undefined,
+    // The server checks the Turnstile token, then signs in with Supabase Auth for us.
+    const r = await api<{ session: SessionTokens; user: User }>("/api/auth/login", {
+      method: "POST",
+      body: { email, password, captchaToken },
     });
-    if (error) throw new Error(error.message);
-    await loadMe(data.session.access_token);
-  }, [loadMe]);
+    await adoptSupabaseSession(r.session, r.user);
+  }, [adoptSupabaseSession]);
 
   const signup = useCallback<AuthState["signup"]>(async ({ name, email, password, role, captchaToken }) => {
     if (AUTH_MODE === "demo") {
@@ -113,16 +122,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(r.user);
       return { needsConfirmation: false };
     }
-    const { data, error } = await getSupabase().auth.signUp({
-      email,
-      password,
-      options: { data: { name, role }, ...(captchaToken ? { captchaToken } : {}) },
+    const r = await api<{ session: SessionTokens; user: User }>("/api/auth/signup", {
+      method: "POST",
+      body: { name, email, password, role, captchaToken },
     });
-    if (error) throw new Error(error.message);
-    if (!data.session) return { needsConfirmation: true }; // email confirmation is on
-    await loadMe(data.session.access_token);
+    await adoptSupabaseSession(r.session, r.user);
     return { needsConfirmation: false };
-  }, [loadMe]);
+  }, [adoptSupabaseSession]);
 
   const logout = useCallback(async () => {
     if (AUTH_MODE === "demo") setDemoToken(null);
